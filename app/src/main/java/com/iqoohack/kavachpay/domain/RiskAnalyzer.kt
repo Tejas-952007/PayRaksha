@@ -12,7 +12,11 @@ class RiskAnalyzer(
     private val mlDetector: TfliteFraudDetector,
     private val txnAnomalyDetector: TxnAnomalyDetector
 ) {
-    suspend fun analyze(rawQr: String, stickerTampered: Boolean = false): RiskResult {
+    suspend fun analyze(
+        rawQr: String,
+        stickerTampered: Boolean = false,
+        onActiveCall: Boolean = false
+    ): RiskResult {
         val startNs = System.nanoTime()
 
         val payload = UpiParser.parse(rawQr)
@@ -39,6 +43,18 @@ class RiskAnalyzer(
                 reasonMr = "QR वर चिकटवलेल्या बनावट स्टिकरची कडा आढळली",
                 reasonHi = "QR के ऊपर चिपके नकली स्टिकर का किनारा मिला",
                 reasonTa = "QR மீது ஒட்டப்பட்ட போலி ஸ்டிக்கர் விளிம்பு கண்டறியப்பட்டது"
+            )
+        }
+
+        if (onActiveCall) {
+            ruleScore = min(100, ruleScore + 45)
+            allSignals += RiskSignal(
+                name = "impersonation_call",
+                points = 45,
+                reasonEn = "Active phone call during payment — high impersonation/KYC scam risk",
+                reasonMr = "पेमेंट करताना कॉल सुरू आहे — बनावट बँक/कस्टमर केअर कॉलचा धोका!",
+                reasonHi = "भुगतान के समय कॉल चालू है — नकली बैंक/कस्टमर केयर कॉल का खतरा!",
+                reasonTa = "பணம் செலுத்தும் போது அழைப்பு — போலி வங்கி அழைப்பு அபாயம்!"
             )
         }
 

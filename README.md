@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="app_photos/kavachpay_mark.png" alt="KavachPay Logo" width="120" />
+  <img src="logo_payraksha.png" alt="PayRakhsa Logo" width="150" />
 </p>
 
-<h1 align="center">KavachPay — On-Device UPI Pre-Payment Firewall</h1>
+<h1 align="center">PayRakhsa — Real-Time Payment Fraud Defence</h1>
 
 <p align="center">
-  <strong>Scan. Verify. Then Pay.</strong><br/>
-  A <strong>100% Offline, Privacy-First</strong> Android pre-payment security firewall built for <strong>iQOO Buildathon 2026</strong>.
+  <strong>Scan. Verify. Defend Before You Pay.</strong><br/>
+  Built by <strong>Team Dhan Te Nan</strong> for <strong>Reskill Hackathon</strong> — Real-Time Payment Fraud Defence for Banks, Wallets &amp; Merchants.
 </p>
 
 <p align="center">
@@ -18,80 +18,85 @@
 
 ---
 
-## 🚨 The Problem
-UPI QR fraud ("Quishing", look-alike handles like `@yb1` instead of `@ybl`, fake *"claim refund/cashback"* collect traps, and physical QR stickers pasted over shop standees) happens **before** a transaction even hits the bank. Once the user enters their UPI PIN, money leaves instantly.
+## 🚨 Problem Statement
+> *"Digital payment scams such as fake collect requests and impersonation calls are rising. Build a solution for banks, wallets or merchants that flags suspicious transactions before the user pays and explains the risk in simple language."*
 
-Most users—especially senior citizens and regional-language speakers—cannot spot a 1-character VPA spoof (`@paytrn` vs `@paytm`) or understand English-only warnings.
-
----
-
-## 💡 The Solution: KavachPay
-KavachPay sits **in front of** your payment app as an air-gapped **Pre-Payment Firewall**:
-
-1. **Zero `INTERNET` Permission:** Provably offline (`AndroidManifest.xml` requests only `CAMERA` and `VIBRATE`). Works in **Airplane Mode**.
-2. **Real-Time QR + Physical Sticker Guard:** CameraX + bundled ML Kit scans `upi://pay?...` while `QrTamperDetector` inspects the Y-plane quiet zone for pasted sticker borders.
-3. **Explainable NPCI Rule Engine:** Uses **Damerau–Levenshtein** edit distance against 20 official bank handles, detects brand-name vs VPA mismatches, duplicate URI parameters, missing `mc`, lure keywords (`refund`, `cashback`, `prize`, `receive`), and collect-mode traps.
-4. **On-Device TFLite Fraud Classifier (`4.30 KB`):** Trained on 10,000 synthetic UPI payloads (5,000 genuine / 5,000 fraud) over 10 structural & behavioral features.
-5. **Local Transaction Anomaly Detector (Room DB):** Flags first-time payees requesting `> 5x` your local average, 10-minute rapid transfer bursts, and z-score spikes.
-6. **Studio Chime + Regional Neural Voice Alerts:** Acoustic fintech earcons (`sfx_safe`, `sfx_caution`, `sfx_danger`) paired with offline **Azure Neural Voices** (`mr-IN-AarohiNeural`, `hi-IN-SwaraNeural`, `ta-IN-PallaviNeural`, `en-IN-NeerjaNeural`) + haptic vibration patterns.
-7. **Safe UPI Handoff:** Allows 1-tap `Pay UPI` handoff for verified QRs and blocks direct handoff on High-Risk QRs.
+Once a user enters their UPI PIN, funds leave immediately. Existing payment apps surface cryptic VPA strings without explaining **why** a request is risky—leaving everyday users, merchants, and senior citizens vulnerable to:
+- **Fake Collect Requests** disguised as *"Claim Refund"*, *"Cashback"*, or *"KYC Verification"*.
+- **Impersonation Calls** where scammers pose as bank/customer-care agents during live calls.
+- **Look-Alike VPAs** (`@yb1` vs `@ybl`, `@paytrn` vs `@paytm`) and **Physical QR Sticker Swaps** on merchant standees.
 
 ---
 
-## 🧠 5-Layer On-Device Architecture
+## 💡 The Solution: PayRakhsa
+**PayRakhsa** is a **100% offline, privacy-first Pre-Payment AI Firewall** engineered for **Banks, Wallets, and Merchants**:
 
-| Stage | Module | What It Actually Does (100% Offline) |
+- **Zero `INTERNET` Permission:** Provably air-gapped ([AndroidManifest.xml](app/src/main/AndroidManifest.xml) uses only `CAMERA` and `VIBRATE`). Works in **Airplane Mode**.
+- **Pre-PIN Quick Check & Live QR Scanner:** Inspects any UPI ID, incoming Collect request (`mode=02`), or camera-scanned QR *before* PIN entry.
+- **Impersonation Call Shield (`Call Monitor`):** Flags active phone calls during payment (`+45` risk) and displays an immediate anti-impersonation PIN warning.
+- **Physical QR Sticker Tamper Guard:** Real-time Y-plane edge-gradient check around the QR quiet zone catches pasted sticker overlays in `< 3 ms`.
+- **Explainable NPCI Rule Engine + 4.30 KB TFLite Model:** Combines Damerau–Levenshtein edit-distance checks against 20 official handles with an on-device neural classifier.
+- **Simple-Language Risk Explanation + Offline Neural Voice:** Explains threats in plain **Marathi, Hindi, Tamil, and English** using studio fintech earcons + bundled offline neural voice clips.
+- **Safe UPI Handoff:** Allows 1-tap `Pay UPI` handoff for verified requests and blocks direct handoff on High-Risk (`61–100`) scams.
+
+---
+
+## 🧠 5-Layer Real-Time Defence Architecture
+
+| Stage | Module | On-Device Responsibility (0 Network) |
 | :--- | :--- | :--- |
-| **1. Capture & Tamper Guard** | `QrScannerView.kt` + `QrTamperDetector.kt` | CameraX 720p + bundled ML Kit decodes `upi://pay?...`; Y-plane edge check flags pasted sticker borders (`< 3 ms`) |
-| **2. NPCI Deep-Link Parser** | `UpiParser.kt` | Extracts `pa`, `pn`, `mc`, `am`, `tn`, `tr`, `mode` and catches duplicate URI parameters |
-| **3. Explainable Rule Engine** | `RuleEngine.kt` | Damerau–Levenshtein distance vs 20 official handles (`@yb1`, `@paytrn`), brand mismatch, lure keywords, collect trap |
-| **4. On-Device AI Classifier** | `FeatureExtractor.kt` + `TfliteFraudDetector.kt` | 10-feature quantized TFLite MLP (`4.30 KB`) trained on 10,000 synthetic UPI payloads |
-| **5. Local Behavior & Voice** | `TxnAnomalyDetector.kt` + `VoiceAlertManager.kt` | Room DB checks `> 5x` avg spike & 10-min bursts; plays studio fintech chime + neural regional voice (`mr`, `hi`, `ta`, `en`) |
+| **1. Capture & Sticker Guard** | [QrScannerView.kt](app/src/main/java/com/iqoohack/kavachpay/ui/QrScannerView.kt) + [QrTamperDetector.kt](app/src/main/java/com/iqoohack/kavachpay/ml/QrTamperDetector.kt) | CameraX 720p + bundled ML Kit decodes `upi://pay?...`; Y-plane edge check flags pasted sticker borders (`< 3 ms`) |
+| **2. NPCI Deep-Link Parser** | [UpiParser.kt](app/src/main/java/com/iqoohack/kavachpay/domain/UpiParser.kt) | Extracts `pa`, `pn`, `mc`, `am`, `tn`, `tr`, `mode` and catches malformed URIs or duplicate parameters |
+| **3. Rule Engine & Call Shield** | [RuleEngine.kt](app/src/main/java/com/iqoohack/kavachpay/domain/RuleEngine.kt) + [RiskAnalyzer.kt](app/src/main/java/com/iqoohack/kavachpay/domain/RiskAnalyzer.kt) | Damerau–Levenshtein vs 20 official handles, brand mismatch, lure keywords, collect trap, and active-call impersonation guard |
+| **4. On-Device AI Classifier** | [FeatureExtractor.kt](app/src/main/java/com/iqoohack/kavachpay/ml/FeatureExtractor.kt) + [TfliteFraudDetector.kt](app/src/main/java/com/iqoohack/kavachpay/ml/TfliteFraudDetector.kt) | 10-feature quantized TFLite MLP (`4.30 KB`) trained on 10,000 synthetic UPI payloads |
+| **5. Local Behavior & Voice** | [TxnAnomalyDetector.kt](app/src/main/java/com/iqoohack/kavachpay/data/TxnAnomalyDetector.kt) + [VoiceAlertManager.kt](app/src/main/java/com/iqoohack/kavachpay/audio/VoiceAlertManager.kt) | Room DB checks `> 5x` avg spike & 10-min bursts; plays studio fintech chime + offline neural voice (`mr`, `hi`, `ta`, `en`) |
 
 ---
 
-## 📱 App Screenshots (`app_photos/`)
+## 📱 Application Screenshots (`app_photos/`)
 
-| Scanner & Live Pipeline | Risk Verdict & Gauge | Safe & Caution Alerts | Shield & Audio Settings |
+| Protect & Quick Check | Risk Verdict & Gauge | Alerts & Simple Reasons | Shield & Voice Settings |
 | :---: | :---: | :---: | :---: |
 | <img src="app_photos/screen_1.png" width="190" /> | <img src="app_photos/screen_2.png" width="190" /> | <img src="app_photos/screen_3.png" width="190" /> | <img src="app_photos/screen_4.png" width="190" /> |
 
 ---
 
-## 📊 Model & System Specs
+## 📚 Research & Data Foundation
 
-| Component | Details |
-| :--- | :--- |
-| **Network Footprint** | `0` bytes — no `INTERNET` permission in `AndroidManifest.xml` |
-| **TFLite Model Size** | `4.30 KB` ([upi_fraud_model.tflite](app/src/main/assets/upi_fraud_model.tflite)) |
-| **Training Dataset** | 10,000 synthetic UPI strings (50/50 Genuine vs Fraud, [metrics.json](ml/metrics.json)) |
-| **Supported Languages** | Marathi (`mr`), Hindi (`hi`), Tamil (`ta`), English (`en`) |
-| **Demo QR Pack** | Ready-to-scan PNGs in [demo_qrs/](demo_qrs/) |
+### Research Papers & Technical Specifications Studied
+- **AI-Based QR Code Fraud and Scam Detection System for Secure Digital Payments** — Included in repo: [AI-Based-QR-Code-Fraud-and-Scam-Detection-System-for-Secure-Digital-Payments.pdf](AI-Based-QR-Code-Fraud-and-Scam-Detection-System-for-Secure-Digital-Payments.pdf) ([ISJEM](https://isjem.com/download/ai-based-qr-code-fraud-and-scam-detection-system-for-secure-digital-payments/))
+- **Atlantis Press — Payment & QR Fraud Detection Research:** https://www.atlantis-press.com/article/126023908.pdf
+- **SSRN — Digital Payment & QR Tampering Study:** https://papers.ssrn.com/sol3/Delivery.cfm?abstractid=7701258&mirid=1
+- **NPCI UPI Deep-Linking & Merchant Ecosystem Circulars:**
+  - https://www.npci.org.in/uploads/Circular18_Bank_Compliances_to_enbale_UPI_Merchantecosystem_0_2b8c52b989.pdf
+  - https://github-wiki-see.page/m/bgagan911/RandomDocs/wiki/NPCI-UPI---Specifications-for-Deep-Linking
+- **Quishing & UPI Scam Patterns:** https://ministryofcyberaffairs.com/news/quishing-why-qr-code-scams-are-exploding-and-how-to-spot-one-fc031eb9-006a-4d1c-84a6-c35dc90757b1
 
-> **Honest Note on Data:** Public real-world UPI fraud datasets are restricted; our TFLite model is trained on a synthetic dataset of realistic Indian merchant/P2P VPAs and adversarial mutations.
+### Dataset & Model Transparency
+- **Training Pipeline:** [train_upi_fraud_model.py](ml/train_upi_fraud_model.py) | **Metrics:** [metrics.json](ml/metrics.json)
+- **Dataset:** `10,000` synthetic UPI payloads (`5,000` genuine merchant/P2P VPAs + `5,000` adversarial fraud mutations covering look-alike handles, refund/cashback lures, brand mismatches, and mule transfers).
+- **Model:** `4.30 KB` quantized TFLite MLP ([upi_fraud_model.tflite](app/src/main/assets/upi_fraud_model.tflite)).
+- **Honest Disclosure:** Public real-world banking fraud datasets are restricted; this MVP model is trained on synthetic Indian UPI/scam patterns and is designed to fine-tune on anonymized bank/wallet telemetry during pilot deployment.
+
+---
+
+## 📊 Presentation & Demo Assets
+- **Hackathon Pitch Deck:** [PayRaksha_Reskill_Hackathon.pptx](PayRaksha_Reskill_Hackathon.pptx)
+- **Demo QR Codes:** [demo_qrs/](demo_qrs/) (`1_genuine_shop_green.png`, `2_lookalike_vpa_red.png`, `3_fake_refund_scam_red.png`, `4_new_payee_high_amount_caution.png`)
 
 ---
 
 ## 🚀 Quick Start
 
-### 1. Install Pre-Built Debug APK
 ```bash
+# 1. Install pre-built APK via ADB
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
 
-### 2. Build & Test from Source
-```bash
+# 2. Run unit tests & build APK from source
 ./gradlew testDebugUnitTest assembleDebug
-```
-
-### 3. Re-train TFLite Model or Regenerate Voice Clips (Optional)
-```bash
-python3 ml/train_upi_fraud_model.py
-python3 ml/generate_pro_audio.py
-python3 ml/generate_demo_qrs.py
 ```
 
 ---
 
-## 🏆 Built for iQOO Buildathon 2026
-**Team KavachPay** — *Pay Smart. Stay Secure.*
+## 🏆 Team Dhan Te Nan — Reskill Hackathon
+*PayRakhsa — Real-Time Payment Fraud Defence for Banks, Wallets & Merchants.*

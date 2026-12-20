@@ -7,6 +7,12 @@ enum class AppLanguage(val code: String, val label: String) {
     ENGLISH("en", "English")
 }
 
+enum class DeploymentMode(val label: String) {
+    WALLET("Wallet"),
+    MERCHANT("Merchant"),
+    BANK_SDK("Bank SDK")
+}
+
 enum class RiskLevel {
     SAFE,
     CAUTION,

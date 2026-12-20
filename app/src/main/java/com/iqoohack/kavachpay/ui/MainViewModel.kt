@@ -1,6 +1,7 @@
 package com.iqoohack.kavachpay.ui
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.iqoohack.kavachpay.audio.VoiceAlertManager
@@ -8,6 +9,7 @@ import com.iqoohack.kavachpay.data.AppDatabase
 import com.iqoohack.kavachpay.data.TxnAnomalyDetector
 import com.iqoohack.kavachpay.data.TxnEntity
 import com.iqoohack.kavachpay.domain.AppLanguage
+import com.iqoohack.kavachpay.domain.DeploymentMode
 import com.iqoohack.kavachpay.domain.RiskAnalyzer
 import com.iqoohack.kavachpay.domain.RiskResult
 import com.iqoohack.kavachpay.domain.RuleEngine
@@ -33,6 +35,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _language = MutableStateFlow(AppLanguage.MARATHI)
     val language: StateFlow<AppLanguage> = _language.asStateFlow()
+
+    private val _deploymentMode = MutableStateFlow(DeploymentMode.WALLET)
+    val deploymentMode: StateFlow<DeploymentMode> = _deploymentMode.asStateFlow()
+
+    private val _onActiveCall = MutableStateFlow(false)
+    val onActiveCall: StateFlow<Boolean> = _onActiveCall.asStateFlow()
 
     private val _chimeOnly = MutableStateFlow(false)
     val chimeOnly: StateFlow<Boolean> = _chimeOnly.asStateFlow()
@@ -63,6 +71,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _riskResult.value?.let { voiceManager.playAlert(it, lang, _chimeOnly.value) }
     }
 
+    fun setDeploymentMode(mode: DeploymentMode) {
+        _deploymentMode.value = mode
+    }
+
+    fun toggleActiveCallSimulation() {
+        _onActiveCall.value = !_onActiveCall.value
+    }
+
     fun toggleAudioMode() {
         _chimeOnly.value = !_chimeOnly.value
         _riskResult.value?.let { voiceManager.playAlert(it, _language.value, _chimeOnly.value) }
@@ -88,7 +104,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _isScanning.value = false
 
         viewModelScope.launch {
-            val result = riskAnalyzer.analyze(raw, stickerTampered)
+            val result = riskAnalyzer.analyze(raw, stickerTampered, _onActiveCall.value)
+            _riskResult.value = result
+            voiceManager.playAlert(result, _language.value, _chimeOnly.value)
+        }
+    }
+
+    fun inspectCollectRequest(vpa: String, payeeName: String, amount: String, note: String, isCallActive: Boolean) {
+        val uri = Uri.Builder()
+            .scheme("upi")
+            .authority("pay")
+            .appendQueryParameter("pa", vpa.trim())
+            .appendQueryParameter("pn", payeeName.trim())
+            .appendQueryParameter("am", amount.trim())
+            .appendQueryParameter("tn", note.trim())
+            .appendQueryParameter("mode", "02")
+            .build()
+            .toString()
+
+        _isScanning.value = false
+        viewModelScope.launch {
+            val result = riskAnalyzer.analyze(uri, stickerTampered = false, onActiveCall = isCallActive || _onActiveCall.value)
             _riskResult.value = result
             voiceManager.playAlert(result, _language.value, _chimeOnly.value)
         }
@@ -118,7 +154,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     timestampMs = System.currentTimeMillis()
                 )
             )
-            val updated = riskAnalyzer.analyze(res.payload.rawUri)
+            val updated = riskAnalyzer.analyze(res.payload.rawUri, onActiveCall = _onActiveCall.value)
             _riskResult.value = updated
         }
     }
